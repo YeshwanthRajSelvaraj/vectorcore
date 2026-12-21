@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>VectorCore | Nearest-neighbor search</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      --accent: #03686a;
+      margin: 0;
+      background: #f5f6fa;
+      color: #172137;
+      font: 16px/1.5 system-ui;
+    }
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 0 4% 38px;
+    }
+    nav,
+    footer,
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    nav {
+      padding: 22px 0;
+      border-bottom: 1px solid #d2d9e4;
+    }
+    nav b {
+      font-size: 21px;
+      letter-spacing: -0.6px;
+    }
+    nav b:before {
+      content: "";
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border-radius: 5px;
+      background: var(--accent);
+      margin-right: 9px;
+      transform: rotate(25deg);
+    }
+    a {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    nav a {
+      text-decoration: none;
+    }
+    h1 {
+      font-size: clamp(34px, 5vw, 52px);
+      letter-spacing: -2px;
+      line-height: 1.1;
+      margin: 9px 0 14px;
+    }
+    h2 {
+      font-size: 19px;
+      letter-spacing: -0.4px;
+      margin: 0 0 14px;
+    }
+    p,
+    footer,
+    small,
+    label {
+      color: #505f75;
+    }
+    p {
+      max-width: 760px;
+      margin: 0 0 24px;
+    }
+    small,
+    footer,
+    label {
+      font-size: 14px;
+    }
+    header {
+      padding-top: 35px;
+    }
+    header strong {
+      color: var(--accent);
+      font: 700 13px monospace;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    section,
+    article {
+      background: white;
+      border: 1px solid #dce2ed;
+      border-radius: 16px;
+      padding: 22px;
+      min-width: 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin: 18px 0;
+    }
+    button,
+    select,
+    input {
+      accent-color: var(--accent);
+      font: inherit;
+      max-width: 100%;
+    }
+    button,
+    select {
+      border: 1px solid #c5cfdf;
+      background: white;
+      border-radius: 8px;
+      padding: 9px 15px;
+      cursor: pointer;
+      color: inherit;
+      font-weight: 600;
+    }
+    button:hover {
+      border-color: var(--accent);
+    }
+    button.primary {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    input[type="range"] {
+      width: 100%;
+      margin: 16px 0;
+    }
+    output {
+      font-weight: 700;
+      color: var(--accent);
+    }
+    footer {
+      margin-top: 25px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 14px;
+      text-align: left;
+    }
+    td,
+    th {
+      padding: 10px 4px;
+      border-bottom: 1px solid #e4e9f1;
+    }
+    th {
+      color: #586881;
+    }
+    .metrics {
+      display: flex;
+      gap: 15px;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      border-radius: 15px;
+      background: #16223b;
+      padding: 18px;
+      color: white;
+    }
+    .metrics span {
+      font-size: 14px;
+      color: #c5d2e7;
+    }
+    .metrics b {
+      display: block;
+      font-size: 28px;
+      letter-spacing: -1px;
+      color: white;
+    }
+    .note {
+      font-size: 14px;
+      background: #e8edf6;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    #status {
+      margin: 20px 0;
+    }
+    .ok,
+    .active {
+      background: #e1f6ef;
+      color: #006151;
+    }
+    .miss {
+      background: #fff2df;
+      color: #a6490c;
+    }
+    #hits td {
+      font: 15px monospace;
+      padding: 13px 8px;
+    }
+    .active {
+      font-weight: bold;
+    }
+    @media (max-width: 740px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      section,
+      article {
+        padding: 15px;
+      }
+      .metrics b {
+        font-size: 22px;
+      }
+      .metrics {
+        gap: 10px;
+        padding: 14px;
+      }
+      td,
+      th {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <main>
+    <nav>
+      <b>VectorCore</b
+      ><a href="https://github.com/YeshwanthRajSelvaraj/vectorcore"
+        >Source &amp; benchmarks &#8599;</a
+      >
+    </nav>
+    <header>
+      <strong>Nearest-neighbor search</strong>
+      <h1>How much search is enough?</h1>
+      <p>
+        Compare a graph search against all 10,000 vectors. Widen the search beam
+        to explore more candidates and see which neighbors you recover.
+      </p>
+    </header>
+    <div class="metrics">
+      <span>Query recall@10<b id="recall">...</b></span
+      ><span>Graph distances<b id="dist">...</b></span
+      ><span>Exact distances<b>10,000</b></span>
+    </div>
+    <div class="grid">
+      <section>
+        <h2>Search settings</h2>
+        <label for="query">Query <output id="qid">1</output> of 200</label
+        ><input type="range" id="query" min="1" max="200" value="1" disabled />
+        <label for="width">Beam width <output id="ef">10</output></label
+        ><input type="range" id="width" min="0" max="4" value="0" disabled />
+        <div class="bar">
+          <button id="more" class="primary" disabled>Widen search</button
+          ><button id="next" disabled>Next query</button>
+        </div>
+        <p class="note" id="status">Building the graph in Rust...</p>
+        <h2>Native benchmark</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Width</th>
+              <th>Recall@10</th>
+              <th>Median (&micro;s)</th>
+            </tr>
+          </thead>
+          <tbody id="bench"></tbody>
+        </table>
+      </section>
+      <section>
+        <h2>Top ten neighbors</h2>
+        <p>
+          IDs in green appear in both lists. Orange marks a missed neighbor or
+          its replacement.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Exact</th>
+              <th>Graph</th>
+            </tr>
+          </thead>
+          <tbody id="hits"></tbody>
+        </table>
+      </section>
+    </div>
+    <small
+      >Rust WebAssembly runs each query locally. Native benchmark figures come
+      from a separate Windows release build across all 200 queries.</small
+    >
+    <footer>
+      <a href="https://github.com/YeshwanthRajSelvaraj"
+        >Yeshwanth Raj Selvaraj</a
+      ><span>VectorCore &middot; Interactive lab</span>
+    </footer>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const query = $("#query"),
+      width = $("#width"),
+      widths = [10, 20, 40, 80, 160];
+    async function init() {
+      const {
+        instance: { exports: core },
+      } = await WebAssembly.instantiate(
+        await (await fetch("vectorcore.wasm")).arrayBuffer(),
+        {},
+      );
+      const bench = (await (await fetch("results.csv")).text())
+        .trim()
+        .split("\n")
+        .slice(1)
+        .map((line) => line.split(","));
+      for (let n = 0; n < 10000; n += 250) {
+        core.build(250);
+        $("#status").textContent = "Building graph: " + (n + 250) + " / 10,000";
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      function draw() {
+        const ef = widths[+width.value],
+          q = +query.value;
+        $("#ef").textContent = ef;
+        $("#qid").textContent = q;
+        $("#dist").textContent = core.search(q - 1, ef).toLocaleString("en-US");
+        const ids = (e) =>
+            Array.from({ length: 10 }, (_, i) => core.item(e, i)),
+          a = ids(1),
+          b = ids(0);
+        const count = b.filter((x) => a.includes(x)).length;
+        $("#recall").textContent = count * 10 + "%";
+        $("#status").textContent =
+          "Query " + q + " recovered " + count + " of 10 exact neighbors.";
+        const cell = (x, list) =>
+          '<td class="' +
+          (list.includes(x) ? "ok" : "miss") +
+          '">#' +
+          x +
+          "</td>";
+        $("#hits").innerHTML = a
+          .map(
+            (x, i) =>
+              "<tr><td>" +
+              (i + 1) +
+              "</td>" +
+              cell(x, b) +
+              cell(b[i], a) +
+              "</tr>",
+          )
+          .join("");
+        $("#bench").innerHTML = bench
+          .map(
+            ([w, r, t]) =>
+              '<tr class="' +
+              (+w === ef ? "active" : "") +
+              '"><td>' +
+              w +
+              "</td><td>" +
+              r +
+              "%</td><td>" +
+              t +
+              "</td></tr>",
+          )
+          .join("");
+        $("#more").disabled = +width.value === 4;
+      }
+      query.oninput = width.oninput = draw;
+      $("#more").onclick = () => {
+        width.value = +width.value + 1;
+        draw();
+      };
+      $("#next").onclick = () => {
+        query.value = (+query.value % 200) + 1;
+        draw();
+      };
+      document
+        .querySelectorAll("button,input")
+        .forEach((el) => (el.disabled = false));
+      draw();
+    }
+    init().catch(
+      () =>
+        ($("#status").textContent =
+          "The search index could not load. Please refresh."),
+    );
+  </script>
+</html>

@@ -1,0 +1,8 @@
+[package]
+name = "vectorcore"
+version = "0.1.0"
+edition = "2021"
+description = "A small hierarchical nearest-neighbor index with an exact recall oracle"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
