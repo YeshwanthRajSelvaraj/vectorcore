@@ -6,6 +6,18 @@ A dependency-free Rust implementation of a hierarchical navigable small-world gr
 
 **Try it.** Choose a query and widen the beam from 10 to 160. Inspect the IDs that the graph missed at each setting. The demo reports recall for your query separately from the native benchmark across 200 queries.
 
+## Preview from a fresh clone
+
+Use Git and Python 3.8+ for this local preview. Substitute `python3` or `py` if needed.
+
+```sh
+git clone https://github.com/YeshwanthRajSelvaraj/vectorcore.git
+cd vectorcore
+python -m http.server 8790 --bind 127.0.0.1 --directory docs
+```
+
+Open [localhost:8790](http://127.0.0.1:8790/). Choose query 1 and widen the beam. The browser builds its own graph using `vectorcore.wasm`. The native benchmark table is loaded separately from `results.csv`. Allow a few seconds for indexing. Stop the preview with Ctrl+C.
+
 ## Architecture
 
 ```mermaid
@@ -54,6 +66,14 @@ At width 80, the graph recovered 1,890 of 2,000 exact neighbor IDs at about one 
 ```sh
 cargo test --locked
 cargo run --release --locked
+```
+
+If the Windows GNU toolchain reports missing startup objects such as `crt2.o`, use the Rust toolchain's bundled linker libraries for this PowerShell session. This assumes the `stable-gnu` toolchain is installed via rustup.
+
+```powershell
+$env:Path = "$HOME\.rustup\toolchains\stable-x86_64-pc-windows-gnu\lib\rustlib\x86_64-pc-windows-gnu\bin\self-contained;$env:Path"
+$env:RUSTFLAGS = "-C link-self-contained=yes"
+cargo +stable-gnu test --locked
 ```
 
 The CLI emits CSV on stdout. Tests cover empty input, duplicate vectors, stable tie breaking, nonfinite input, graph degree bounds and agreement with the oracle on a grid.
