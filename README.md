@@ -90,3 +90,7 @@ Open [localhost:8790](http://127.0.0.1:8790). The graph builds locally in chunks
 ## Trade-offs
 
 This variant prunes by distance without the full HNSW neighbor diversity heuristic. Reciprocal pruning can leave asymmetric edges and poorly connected regions. Approximate search can miss neighbors even at high breadth. Each layer search allocates a visited bitmap proportional to the corpus. The index supports insertion and lookup in memory, with no deletion, persistence or concurrent updates.
+
+---
+
+If you find this project useful, please consider giving it a ⭐ star!
